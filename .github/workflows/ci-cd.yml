@@ -1,0 +1,42 @@
+name: Build and verify Java calculator
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out source code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Java and cache Maven dependencies
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: pom.xml
+
+      - name: Build and test
+        run: mvn --batch-mode --no-transfer-progress clean verify
+
+      - name: Smoke-test the packaged JAR
+        shell: bash
+        run: |
+          printf '%s\n' 12 + 3 '*' 2 S | java -jar target/calculator.jar \
+            | tr -d '\r' | grep -Fx 'Result: 30.0'
+
+      - name: Upload the executable JAR
+        uses: actions/upload-artifact@v7
+        with:
+          name: calculator
+          path: target/calculator.jar
+          if-no-files-found: error
